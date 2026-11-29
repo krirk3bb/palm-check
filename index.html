@@ -179,7 +179,7 @@ const toBlob=(c,q)=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
 /* ---------- csv / files ---------- */
 const csvCell=v=>{v=v==null?'':String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
 function buildCsv(roundIds){
-  const head=['วันที่เริ่มรอบ','ช่วง','แท็ก','แถว','ต้นที่','สถานะ','ทะลายสุกที่นับ','ทะลายจากภาพ(ประมาณ)','วันที่ตัด','หมายเหตุ','เวลาที่ตรวจ','มีรูป'];
+  const head=['วันที่เริ่มรอบ','ช่วง','แท็ก','แถว','ต้นที่','สถานะ','ทะลายสุกที่นับ','ตัวช่วยจากภาพ(อ้างอิง)','วันที่ตัด','หมายเหตุ','เวลาที่ตรวจ','มีรูป'];
   const out=[head];
   for(const rid of roundIds){const r=S.rounds.find(x=>x.id===rid);if(!r)continue;
     for(const p of palms()){const o=S.obs[okey(rid,p.tag)];
@@ -267,18 +267,18 @@ function viewTree(){
   Object.keys(ST).forEach(k=>stBox.append(el('button',{class:c.status===k?'on':'',style:c.status===k?'background:'+ST[k].c:'',onclick:()=>{c.status=k;if(k==='C'&&!c.cut)c.cut=today();if(k==='N'||k==='X')c.bunches=0;render();}},ST[k].t)));
   wrap.append(el('div',{class:'card'},el('h2',{},'สถานะต้นนี้'),stBox));
   // photo + count
-  const cv=el('canvas',{class:'pv hide',id:'pv'}),autoLbl=el('div',{class:'mu',id:'autolbl'},c.auto!==''?'ภาพนับได้ประมาณ '+c.auto+' ทะลาย':'');
+  const cv=el('canvas',{class:'pv hide',id:'pv'}),autoLbl=el('div',{class:'mu',id:'autolbl'},c.auto!==''?autoText(c.auto):'');
   const file=el('input',{type:'file',accept:'image/*',capture:'environment',class:'hide',id:'cam',onchange:async e=>{const f=e.target.files[0];if(f)await onPhoto(f);e.target.value='';}});
   const out=el('output',{id:'bn'},c.bunches);
   const bump=d=>{c.bunches=Math.max(0,(+c.bunches||0)+d);$('#bn').textContent=c.bunches;if(c.bunches>0&&(c.status==null||c.status==='N'))setStatusKeep('R');};
-  const tuning=el('details',{},el('summary',{},'ปรับความไวการนับ'),
+  const tuning=el('details',{},el('summary',{},'ปรับความไวตัวช่วยจากภาพ (ไม่จำเป็น)'),
     slider('สีเข้มข้นขั้นต่ำ',S.set.s,0.2,0.9,0.01,v=>{S.set.s=v;retune();}),
     slider('ความสว่างขั้นต่ำ',S.set.v,0.2,0.8,0.01,v=>{S.set.v=v;retune();}),
     slider('ขนาดทะลายเล็กสุด (% ภาพ)',S.set.a,0.03,1.5,0.01,v=>{S.set.a=v;retune();}),
-    el('p',{class:'mu'},'ตรวจหาสีส้ม-แดงของทะลายสุก ดินลูกรังหรือใบไหม้อาจทำให้นับเกิน — แก้ตัวเลขด้วยปุ่ม − + ได้เสมอ'));
-  wrap.append(el('div',{class:'card'},el('h2',{},'ถ่ายรูป + นับทะลายสุก'),
+    el('p',{class:'mu'},'ตัวช่วยจากภาพใช้สีอย่างเดียว ทะลายสีแดงเข้มกับลำต้นสีใกล้กันจะนับเกินมาก จึงไม่ถูกใส่เป็นจำนวนทะลายอัตโนมัติ'));
+  wrap.append(el('div',{class:'card'},el('h2',{},'ถ่ายรูปเป็นหลักฐาน + กรอกจำนวนทะลายสุก'),
     el('label',{class:'btn sec',for:'cam',style:'display:flex;align-items:center;justify-content:center;margin:6px 0'},c.photo?'ถ่ายใหม่':'เปิดกล้อง ถ่ายรูปต้นนี้'),file,cv,autoLbl,
-    el('label',{class:'f'},'จำนวนทะลายสุกที่เห็น'),el('div',{class:'step'},el('button',{onclick:()=>bump(-1)},'−'),out,el('button',{onclick:()=>bump(1)},'+')),tuning));
+    el('label',{class:'f'},'จำนวนทะลายสุกที่เห็น (กรอกเอง)'),el('div',{class:'step'},el('button',{onclick:()=>bump(-1)},'−'),out,el('button',{onclick:()=>bump(1)},'+')),tuning));
   const cut=el('input',{type:'date',value:c.cut||'',onchange:e=>{c.cut=e.target.value;}}),note=el('input',{type:'text',value:c.note||'',placeholder:'เช่น ใบชั่ง/ต้นเอียง/ทะลายร่วง',onchange:e=>{c.note=e.target.value;}});
   wrap.append(el('div',{class:'card'},el('label',{class:'f'},'วันที่ตัด (ถ้ารู้)'),cut,el('label',{class:'f'},'หมายเหตุ'),note));
   const last=idxOf(P[S.ti].tag)===P.length-1;
@@ -287,6 +287,7 @@ function viewTree(){
   setTimeout(()=>{if(S.bmp)showPreview();},0);
   return wrap;
 }
+function autoText(n){return 'ภาพช่วยประมาณ '+n+' จุด (อ้างอิงเท่านั้น ลำต้น/เงาอาจถูกนับเป็นทะลาย) — นับด้วยตาแล้วกรอกด้านล่าง';}
 function slider(lbl,val,min,max,step,fn){
   const o=el('span',{},val),i=el('input',{type:'range',min,max,step,value:val,oninput:e=>{o.textContent=(+e.target.value).toFixed(2);fn(+e.target.value);}});
   return el('div',{},el('label',{class:'f'},lbl+': ',o),i);
@@ -296,8 +297,7 @@ async function onPhoto(f){
   try{
     const im=await loadImg(f),big=scaled(im,1024),work=scaled(im,640);
     S.bmp={work,big};S.cur.photo=true;S.cur.at=new Date().toISOString();
-    const res=runDetect(work,S.set);S.cur.auto=res.count;S.cur.bunches=res.count;
-    if(res.count>0&&(S.cur.status==null||S.cur.status==='N'))S.cur.status='R';
+    const res=runDetect(work,S.set);S.cur.auto=res.count;
     S.bmp.res=res;S.msg='';
     const keep=S.cur,kb=S.bmp;render();S.cur=keep;S.bmp=kb;showPreview();
   }catch(e){S.msg='เปิดรูปไม่ได้ ลองถ่ายใหม่';render();}
@@ -308,8 +308,8 @@ function showPreview(){
   drawOverlay(cv,S.bmp.res||{blobs:[]},S.bmp.work);
 }
 function retune(){
-  if(!S.bmp)return;const res=runDetect(S.bmp.work,S.set);S.bmp.res=res;S.cur.auto=res.count;S.cur.bunches=res.count;
-  const bn=$('#bn');if(bn)bn.textContent=res.count;const al=$('#autolbl');if(al)al.textContent='ภาพนับได้ประมาณ '+res.count+' ทะลาย';showPreview();saveSet();
+  if(!S.bmp)return;const res=runDetect(S.bmp.work,S.set);S.bmp.res=res;S.cur.auto=res.count;
+  const al=$('#autolbl');if(al)al.textContent=autoText(res.count);showPreview();saveSet();
 }
 async function saveAndNext(last){
   const c=S.cur;
