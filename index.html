@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f6b3a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<title>เดินตรวจสวนปาล์ม</title>
+<style>
+:root{--g:#1f6b3a;--g2:#e6f2ea;--bd:#d0d7d2;--tx:#1b1f1d;--mu:#5c6661;--bg:#f6f8f6;--or:#d9480f;--gr:#2b8a3e;--ye:#e8a100;--rd:#c92a2a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:Tahoma,"Noto Sans Thai",system-ui,sans-serif;font-size:17px;line-height:1.45}
+#app{max-width:640px;margin:0 auto;padding:0 12px 96px}
+header{position:sticky;top:0;z-index:5;background:var(--g);color:#fff;margin:0 -12px 12px;padding:10px 14px;display:flex;align-items:center;gap:10px}
+header h1{font-size:18px;margin:0;font-weight:700;flex:1}
+header button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:8px;padding:8px 12px;font-size:16px}
+.card{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:14px;margin:0 0 12px}
+.card h2{font-size:17px;margin:0 0 8px}
+.mu{color:var(--mu);font-size:14px}
+button,select,input{font:inherit}
+.btn{display:block;width:100%;min-height:54px;border:0;border-radius:12px;background:var(--g);color:#fff;font-weight:700;font-size:18px;padding:10px 14px;margin:8px 0}
+.btn.sec{background:#fff;color:var(--g);border:2px solid var(--g)}
+.btn.warn{background:var(--rd)}
+.btn.sm{min-height:44px;font-size:16px;width:auto;display:inline-block;padding:8px 14px;margin:4px 4px 4px 0}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bar{height:12px;background:#e3e8e5;border-radius:6px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--g)}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.chip{border:2px solid var(--bd);border-radius:12px;background:#fff;padding:8px 4px;text-align:center;font-size:15px;min-height:64px}
+.chip b{display:block;font-size:20px}
+.chip.done{background:var(--g2);border-color:var(--g)}
+.chip.part{border-color:var(--ye)}
+.chip .dot{color:var(--or);font-weight:700}
+.st{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.st button{min-height:62px;border:2px solid var(--bd);border-radius:12px;background:#fff;font-size:16px;font-weight:700;padding:6px}
+.st button.on{color:#fff;border-color:transparent}
+.big{font-size:40px;font-weight:800;letter-spacing:1px}
+.step{display:flex;align-items:center;gap:12px;margin:6px 0}
+.step button{width:64px;height:64px;font-size:32px;border-radius:12px;border:2px solid var(--g);background:#fff;color:var(--g);font-weight:800}
+.step output{flex:1;text-align:center;font-size:40px;font-weight:800}
+label.f{display:block;margin:10px 0 4px;font-weight:700;font-size:15px}
+input[type=text],input[type=date],input[type=number],select{width:100%;min-height:48px;border:1px solid var(--bd);border-radius:10px;padding:8px 10px;background:#fff}
+input[type=range]{width:100%}
+canvas.pv{width:100%;border-radius:10px;background:#000;display:block}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:6px 4px;border-bottom:1px solid var(--bd);text-align:left}
+th{font-size:13px;color:var(--mu)}
+td.n,th.n{text-align:right}
+.tag{display:inline-block;padding:2px 8px;border-radius:8px;color:#fff;font-size:13px;font-weight:700}
+.bottom{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--bd);padding:8px 12px calc(8px + env(safe-area-inset-bottom));z-index:6}
+.bottom>div{max-width:640px;margin:0 auto;display:grid;grid-template-columns:1fr 2fr;gap:8px}
+.bottom .btn{margin:0}
+.warnbox{background:#fff4e6;border:1px solid #ffd8a8;border-radius:10px;padding:10px;margin:0 0 12px;font-size:15px}
+.hide{display:none}
+details summary{min-height:44px;display:flex;align-items:center;font-weight:700}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+function el(t,a,...c){const e=document.createElement(t);a=a||{};for(const k in a){const v=a[k];if(v==null||v===false)continue;if(k==='class')e.className=v;else if(k==='style')e.style.cssText=v;else if(k.startsWith('on'))e[k]=v;else e.setAttribute(k,v===true?'':v);}
+  c.flat(9).forEach(x=>{if(x===false||x==null)return;e.append(x.nodeType?x:document.createTextNode(String(x)));});return e;}
+const pad=(n,l=2)=>String(n).padStart(l,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());};
+const fdate=s=>{if(!s)return '-';const [y,m,d]=s.split('-');return d+'/'+m+'/'+y;};
+const addDays=(s,n)=>{const d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());};
+const dayDiff=(a,b)=>Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5);
+const okey=(r,t)=>r+'|'+t;
+
+/* ---------- constants ---------- */
+const ST={
+  R:{t:'มีทะลายสุก ยังไม่ตัด',s:'สุก-ค้าง',c:'#d9480f'},
+  C:{t:'ตัดแล้ว (มีรอยตัด/ริบบิ้น)',s:'ตัดแล้ว',c:'#2b8a3e'},
+  N:{t:'ยังไม่มีทะลายสุก',s:'ยังไม่สุก',c:'#6c757d'},
+  X:{t:'ต้นหาย / ผิดปกติ',s:'ผิดปกติ',c:'#c92a2a'}
+};
+const DEF_ROWS=[['A',5],['B',7],['C',9],['D',11],['E',13],['F',14],['G',16],['H',16],['I',16],['J',17],['K',17],['L',17],['M',17],['N',14],['O',14],['P',12],['Q',9],['R',5],
+ ['S',3],['T',4],['U',3],['V',4],['W',5],['X',5],['Y',7],['Z',7],['AA',7],['AB',8],['AC',11],['AD',11],['AE',4]];
+const DEF_SET={rows:DEF_ROWS,interval:20,s:0.50,v:0.40,a:0.15,h2:40,avgKg:6};
+
+/* ---------- storage (IndexedDB -> localStorage -> memory) ---------- */
+const DB={db:null,mode:'mem',mem:{},
+ async open(){
+  try{
+   this.db=await new Promise((res,rej)=>{const r=indexedDB.open('palm-check',1);r.onupgradeneeded=()=>{['kv','rounds','obs','photos'].forEach(s=>r.result.createObjectStore(s));};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);r.onblocked=()=>rej(new Error('blocked'));});
+   this.mode='idb';return;
+  }catch(e){}
+  try{localStorage.setItem('pc:t','1');localStorage.removeItem('pc:t');this.mode='ls';}catch(e){this.mode='mem';}
+ },
+ st(s,m){return this.db.transaction(s,m).objectStore(s);},
+ req(r){return new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});},
+ async get(s,k){
+  if(this.mode==='idb')return this.req(this.st(s,'readonly').get(k));
+  if(this.mode==='ls'){const v=localStorage.getItem('pc:'+s+':'+k);return v?JSON.parse(v):undefined;}
+  return (this.mem[s]||{})[k];},
+ async put(s,k,v){
+  if(this.mode==='idb')return this.req(this.st(s,'readwrite').put(v,k));
+  if(this.mode==='ls'){if(v instanceof Blob)return;try{localStorage.setItem('pc:'+s+':'+k,JSON.stringify(v));}catch(e){}return;}
+  (this.mem[s]=this.mem[s]||{})[k]=v;},
+ async del(s,k){
+  if(this.mode==='idb')return this.req(this.st(s,'readwrite').delete(k));
+  if(this.mode==='ls'){localStorage.removeItem('pc:'+s+':'+k);return;}
+  if(this.mem[s])delete this.mem[s][k];},
+ async all(s){
+  if(this.mode==='idb')return new Promise((res,rej)=>{const out=[];const r=this.st(s,'readonly').openCursor();r.onsuccess=()=>{const c=r.result;if(c){out.push([c.key,c.value]);c.continue();}else res(out);};r.onerror=()=>rej(r.error);});
+  if(this.mode==='ls'){const out=[];const p='pc:'+s+':';for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(p))out.push([k.slice(p.length),JSON.parse(localStorage.getItem(k))]);}return out;}
+  return Object.entries(this.mem[s]||{});},
+ async clear(s){const a=await this.all(s);for(const [k] of a)await this.del(s,k);}
+};
+
+/* ---------- state ---------- */
+const S={set:null,rounds:[],obs:{},roundId:null,view:'home',ri:0,ti:0,msg:'',cur:null,bmp:null,confirmClear:false};
+const palms=()=>{const o=[];S.set.rows.forEach(([L,n],ri)=>{for(let i=1;i<=n;i++)o.push({tag:L+pad(i),row:L,ri,no:i});});return o;};
+const round=()=>S.rounds.find(r=>r.id===S.roundId);
+const getObs=(tag,rid)=>S.obs[okey(rid||S.roundId,tag)];
+const PH={before:'ก่อนตัด',after:'หลังตัด'};
+
+async function loadAll(){
+  await DB.open();
+  S.set=Object.assign({},DEF_SET,(await DB.get('kv','settings'))||{});
+  S.rounds=(await DB.all('rounds')).map(x=>x[1]).sort((a,b)=>a.start<b.start?-1:a.start>b.start?1:a.id<b.id?-1:1);
+  S.obs={};for(const [k,v] of await DB.all('obs'))S.obs[k]=v;
+  S.roundId=(await DB.get('kv','active'))||(S.rounds.length?S.rounds[S.rounds.length-1].id:null);
+  if(S.roundId&&!round())S.roundId=S.rounds.length?S.rounds[S.rounds.length-1].id:null;
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();}catch(e){}
+}
+const saveSet=()=>DB.put('kv','settings',S.set);
+const saveRound=r=>DB.put('rounds',r.id,r);
+async function saveObs(o){S.obs[okey(o.rid,o.tag)]=o;await DB.put('obs',okey(o.rid,o.tag),o);}
+
+/* ---------- image processing ---------- */
+function dilate(m,W,H){const o=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=0;for(let dy=-1;dy<=1&&!v;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<W&&ny<H&&m[ny*W+nx]){v=1;break;}}o[y*W+x]=v;}return o;}
+function erode(m,W,H){const o=new Uint8Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=1;for(let dy=-1;dy<=1&&v;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H||!m[ny*W+nx]){v=0;break;}}o[y*W+x]=v;}return o;}
+function detectCore(data,w,h,P){
+  const W=w>>1,H=h>>1;let m=new Uint8Array(W*H);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const i=((y*2)*w+(x*2))*4,r=data[i],g=data[i+1],b=data[i+2];
+    const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;
+    if(d===0||mx<P.v*255)continue;
+    if(d/mx<P.s)continue;
+    let hh;if(mx===r)hh=((g-b)/d)%6;else if(mx===g)hh=(b-r)/d+2;else hh=(r-g)/d+4;hh*=60;if(hh<0)hh+=360;
+    if((hh<=P.h2||hh>=345)&&r>g*1.1)m[y*W+x]=1;
+  }
+  m=erode(dilate(m,W,H),W,H);
+  const seen=new Uint8Array(W*H),comps=[],st=[];
+  for(let s0=0;s0<W*H;s0++){
+    if(!m[s0]||seen[s0])continue;
+    let area=0,x0=1e9,y0=1e9,x1=-1,y1=-1;st.push(s0);seen[s0]=1;
+    while(st.length){const p=st.pop(),x=p%W,y=(p/W)|0;area++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H)continue;const q=ny*W+nx;if(m[q]&&!seen[q]){seen[q]=1;st.push(q);}}}
+    comps.push({area,x0:x0*2,y0:y0*2,x1:(x1+1)*2,y1:(y1+1)*2});
+  }
+  const minA=Math.max(8,P.a/100*W*H);
+  const blobs=comps.filter(c=>c.area>=minA).sort((a,b)=>b.area-a.area);
+  let count=0;
+  if(blobs.length){
+    const ar=blobs.map(b=>b.area).sort((a,b)=>a-b),med=ar[ar.length>>1];
+    for(const b of blobs){b.n=b.area>2.2*med?Math.max(1,Math.round(b.area/med)):1;count+=b.n;}
+  }
+  return {count,blobs};
+}
+function runDetect(canvas,P){
+  const ctx=canvas.getContext('2d'),img=ctx.getImageData(0,0,canvas.width,canvas.height);
+  return detectCore(img.data,canvas.width,canvas.height,P);
+}
+function drawOverlay(canvas,res,src){
+  const ctx=canvas.getContext('2d');ctx.drawImage(src,0,0);
+  ctx.lineWidth=Math.max(2,canvas.width/200);ctx.font='bold '+Math.round(canvas.width/22)+'px sans-serif';
+  res.blobs.forEach((b,i)=>{ctx.strokeStyle='#00e5ff';ctx.strokeRect(b.x0,b.y0,b.x1-b.x0,b.y1-b.y0);ctx.fillStyle='#00e5ff';ctx.fillText(b.n>1?('x'+b.n):String(i+1),b.x0+3,Math.max(b.y0-4,canvas.width/22));});
+}
+function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{res(im);setTimeout(()=>URL.revokeObjectURL(u),2000);};im.onerror=()=>rej(new Error('img'));im.src=u;});}
+function scaled(im,maxW){const s=Math.min(1,maxW/im.naturalWidth),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c;}
+const toBlob=(c,q)=>new Promise(r=>c.toBlob(r,'image/jpeg',q));
+
+/* ---------- csv / files ---------- */
+const csvCell=v=>{v=v==null?'':String(v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+function buildCsv(roundIds){
+  const head=['วันที่เริ่มรอบ','ช่วง','แท็ก','แถว','ต้นที่','สถานะ','ทะลายสุกที่นับ','ทะลายจากภาพ(ประมาณ)','วันที่ตัด','หมายเหตุ','เวลาที่ตรวจ','มีรูป'];
+  const out=[head];
+  for(const rid of roundIds){const r=S.rounds.find(x=>x.id===rid);if(!r)continue;
+    for(const p of palms()){const o=S.obs[okey(rid,p.tag)];
+      out.push([r.start,PH[r.phase]||'',p.tag,p.row,p.no,o?ST[o.status].s:'ยังไม่ตรวจ',o?o.bunches:'',o?o.auto:'',o?o.cut||'':'',o?o.note||'':'',o?o.at||'':'',o&&o.photo?'ใช่':'']);}}
+  return '﻿'+out.map(r=>r.map(csvCell).join(',')).join('\r\n');
+}
+function download(name,text,type){
+  const b=new Blob([text],{type:type||'text/csv;charset=utf-8'}),u=URL.createObjectURL(b),a=el('a',{href:u,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+}
+async function share(name,text,type){
+  try{const f=new File([text],name,{type:type||'text/csv'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return true;}}catch(e){}
+  return false;
+}
+
+/* ---------- navigation ---------- */
+function go(v,extra){S.view=v;Object.assign(S,extra||{});S.msg=S.msg&&v==='tree'?S.msg:'';render();window.scrollTo(0,0);}
+function nextUnchecked(from){
+  const P=palms();for(let i=from;i<P.length;i++)if(!getObs(P[i].tag))return i;
+  for(let i=0;i<from;i++)if(!getObs(P[i].tag))return i;return -1;
+}
+const idxOf=tag=>palms().findIndex(p=>p.tag===tag);
+
+/* ---------- views ---------- */
+function header(title,back){
+  return el('header',{},back?el('button',{onclick:()=>go(back)},'‹ กลับ'):null,el('h1',{},title));
+}
+function progress(rid){
+  const P=palms();let n=0;P.forEach(p=>{if(getObs(p.tag,rid))n++;});return {n,t:P.length};
+}
+function viewHome(){
+  const r=round(),wrap=el('div');
+  wrap.append(header('เดินตรวจสวนปาล์ม'));
+  if(DB.mode!=='idb')wrap.append(el('div',{class:'warnbox'},DB.mode==='ls'?'เก็บรูปไม่ได้ในโหมดนี้ (เก็บเฉพาะข้อมูล) — ส่งออก CSV ทุกครั้งหลังเดินเสร็จ':'ข้อมูลอยู่ในหน้าจอนี้เท่านั้น ปิดหน้าแล้วหาย — ส่งออก CSV บ่อยๆ'));
+  if(!r){
+    wrap.append(el('div',{class:'card'},el('h2',{},'เริ่มรอบตรวจแรก'),el('p',{class:'mu'},'เดินตรวจทุก '+S.set.interval+' วัน บันทึกสถานะแต่ละต้น (A01…AE11) ถ่ายรูปให้แอปนับทะลายสุก'),newRoundForm()));
+  }else{
+    const pr=progress(r.id),due=addDays(r.start,S.set.interval),left=dayDiff(today(),due);
+    wrap.append(el('div',{class:'card'},
+      el('h2',{},'รอบ '+fdate(r.start)+' · '+(PH[r.phase]||'')),
+      el('div',{class:'mu'},'ตรวจแล้ว '+pr.n+' / '+pr.t+' ต้น'),
+      el('div',{class:'bar',style:'margin:8px 0'},el('i',{style:'width:'+(100*pr.n/pr.t)+'%'})),
+      el('div',{class:'mu'},'รอบถัดไป: '+fdate(due)+(left>0?' (อีก '+left+' วัน)':left===0?' (วันนี้)':' (เลยกำหนด '+(-left)+' วัน)')),
+      el('button',{class:'btn',onclick:()=>{const i=nextUnchecked(0);go('tree',{ti:i<0?0:i,cur:null,bmp:null});}},pr.n===pr.t?'ดูต้นแรก':'เดินตรวจต่อ'),
+      el('div',{class:'row2'},el('button',{class:'btn sec',onclick:()=>go('rows')},'เลือกแถว'),el('button',{class:'btn sec',onclick:()=>go('summary')},'สรุปรอบ'))));
+    wrap.append(el('div',{class:'card'},el('h2',{},'เริ่มรอบใหม่'),newRoundForm()));
+  }
+  if(S.rounds.length>1||(S.rounds.length===1&&!r)){
+    wrap.append(el('div',{class:'card'},el('h2',{},'รอบที่ผ่านมา'),...S.rounds.slice().reverse().map(x=>{const p=progress(x.id);return el('button',{class:'btn sec sm',style:'display:block;width:100%;text-align:left',onclick:async()=>{S.roundId=x.id;await DB.put('kv','active',x.id);render();}},fdate(x.start)+' · '+(PH[x.phase]||'')+' · '+p.n+'/'+p.t+(x.id===S.roundId?'  ✓ กำลังใช้':''));})));
+  }
+  wrap.append(el('div',{class:'row2'},el('button',{class:'btn sec',onclick:()=>go('export')},'ส่งออก / สำรอง'),el('button',{class:'btn sec',onclick:()=>go('settings')},'ตั้งค่า')));
+  return wrap;
+}
+function newRoundForm(){
+  const d=el('input',{type:'date',value:today()}),ph=el('select',{},el('option',{value:'before'},'ก่อนตัด (นับทะลายสุกก่อนคนตัดมา)'),el('option',{value:'after'},'หลังตัด (ตรวจว่าตัดครบไหม)'));
+  return el('div',{},el('label',{class:'f'},'วันที่เดินตรวจ'),d,el('label',{class:'f'},'ช่วงของรอบ'),ph,
+    el('button',{class:'btn',onclick:async()=>{const r={id:'r'+Date.now(),start:d.value||today(),phase:ph.value,weighKg:'',avgKg:S.set.avgKg};S.rounds.push(r);S.rounds.sort((a,b)=>a.start<b.start?-1:a.start>b.start?1:a.id<b.id?-1:1);S.roundId=r.id;await saveRound(r);await DB.put('kv','active',r.id);go('rows');}},'เริ่มรอบนี้'));
+}
+function viewRows(){
+  const wrap=el('div'),r=round();
+  wrap.append(header('เลือกแถว','home'));
+  if(!r){wrap.append(el('p',{},'ยังไม่มีรอบ'));return wrap;}
+  const g=el('div',{class:'chips'});
+  S.set.rows.forEach(([L,n],ri)=>{
+    let done=0,rip=0;for(let i=1;i<=n;i++){const o=getObs(L+pad(i));if(o){done++;if(o.status==='R')rip++;}}
+    g.append(el('button',{class:'chip '+(done===n?'done':done?'part':''),onclick:()=>{const P=palms();let first=P.findIndex(p=>p.row===L&&!getObs(p.tag));if(first<0)first=P.findIndex(p=>p.row===L);go('tree',{ti:first,cur:null,bmp:null});}},
+      el('b',{},L),done+'/'+n,rip?el('span',{class:'dot'},' ●'+rip):''));
+  });
+  wrap.append(g,el('p',{class:'mu'},'● = ต้นที่เห็นทะลายสุกค้าง'));
+  return wrap;
+}
+
+/* ----- tree view ----- */
+function viewTree(){
+  const P=palms(),p=P[S.ti],r=round(),wrap=el('div');
+  if(!r||!p){go('home');return wrap;}
+  const old=getObs(p.tag);
+  if(!S.cur||S.cur.tag!==p.tag)S.cur=old?Object.assign({},old):{rid:r.id,tag:p.tag,status:null,bunches:0,auto:'',cut:'',note:'',photo:false,at:''};
+  const c=S.cur,rowN=S.set.rows[p.ri][1];
+  wrap.append(header('แถว '+p.row,'rows'));
+  wrap.append(el('div',{class:'card'},
+    el('div',{class:'big'},p.tag),
+    el('div',{class:'mu'},'ต้นที่ '+p.no+' / '+rowN+' ในแถว · ทั้งหมด '+(S.ti+1)+' / '+P.length+(old?' · บันทึกแล้ว':'')),
+    el('div',{class:'row2'},el('button',{class:'btn sec sm',onclick:()=>{if(S.ti>0)go('tree',{ti:S.ti-1,cur:null,bmp:null});}},'‹ ก่อนหน้า'),el('button',{class:'btn sec sm',onclick:()=>{if(S.ti<P.length-1)go('tree',{ti:S.ti+1,cur:null,bmp:null});}},'ถัดไป ›'))));
+  const stBox=el('div',{class:'st'});
+  Object.keys(ST).forEach(k=>stBox.append(el('button',{class:c.status===k?'on':'',style:c.status===k?'background:'+ST[k].c:'',onclick:()=>{c.status=k;if(k==='C'&&!c.cut)c.cut=today();if(k==='N'||k==='X')c.bunches=0;render();}},ST[k].t)));
+  wrap.append(el('div',{class:'card'},el('h2',{},'สถานะต้นนี้'),stBox));
+  // photo + count
+  const cv=el('canvas',{class:'pv hide',id:'pv'}),autoLbl=el('div',{class:'mu',id:'autolbl'},c.auto!==''?'ภาพนับได้ประมาณ '+c.auto+' ทะลาย':'');
+  const file=el('input',{type:'file',accept:'image/*',capture:'environment',class:'hide',id:'cam',onchange:async e=>{const f=e.target.files[0];if(f)await onPhoto(f);e.target.value='';}});
+  const out=el('output',{id:'bn'},c.bunches);
+  const bump=d=>{c.bunches=Math.max(0,(+c.bunches||0)+d);$('#bn').textContent=c.bunches;if(c.bunches>0&&(c.status==null||c.status==='N'))setStatusKeep('R');};
+  const tuning=el('details',{},el('summary',{},'ปรับความไวการนับ'),
+    slider('สีเข้มข้นขั้นต่ำ',S.set.s,0.2,0.9,0.01,v=>{S.set.s=v;retune();}),
+    slider('ความสว่างขั้นต่ำ',S.set.v,0.2,0.8,0.01,v=>{S.set.v=v;retune();}),
+    slider('ขนาดทะลายเล็กสุด (% ภาพ)',S.set.a,0.03,1.5,0.01,v=>{S.set.a=v;retune();}),
+    el('p',{class:'mu'},'ตรวจหาสีส้ม-แดงของทะลายสุก ดินลูกรังหรือใบไหม้อาจทำให้นับเกิน — แก้ตัวเลขด้วยปุ่ม − + ได้เสมอ'));
+  wrap.append(el('div',{class:'card'},el('h2',{},'ถ่ายรูป + นับทะลายสุก'),
+    el('label',{class:'btn sec',for:'cam',style:'display:flex;align-items:center;justify-content:center;margin:6px 0'},c.photo?'ถ่ายใหม่':'เปิดกล้อง ถ่ายรูปต้นนี้'),file,cv,autoLbl,
+    el('label',{class:'f'},'จำนวนทะลายสุกที่เห็น'),el('div',{class:'step'},el('button',{onclick:()=>bump(-1)},'−'),out,el('button',{onclick:()=>bump(1)},'+')),tuning));
+  const cut=el('input',{type:'date',value:c.cut||'',onchange:e=>{c.cut=e.target.value;}}),note=el('input',{type:'text',value:c.note||'',placeholder:'เช่น ใบชั่ง/ต้นเอียง/ทะลายร่วง',onchange:e=>{c.note=e.target.value;}});
+  wrap.append(el('div',{class:'card'},el('label',{class:'f'},'วันที่ตัด (ถ้ารู้)'),cut,el('label',{class:'f'},'หมายเหตุ'),note));
+  const last=idxOf(P[S.ti].tag)===P.length-1;
+  wrap.append(el('div',{class:'bottom'},el('div',{},el('button',{class:'btn sec',onclick:()=>{S.cur=null;S.bmp=null;go('rows');}},'แถว'),el('button',{class:'btn',onclick:()=>saveAndNext(last)},last?'บันทึก & สรุป':'บันทึก & ถัดไป'))));
+  if(S.msg)wrap.append(el('div',{class:'warnbox'},S.msg));
+  setTimeout(()=>{if(S.bmp)showPreview();},0);
+  return wrap;
+}
+function slider(lbl,val,min,max,step,fn){
+  const o=el('span',{},val),i=el('input',{type:'range',min,max,step,value:val,oninput:e=>{o.textContent=(+e.target.value).toFixed(2);fn(+e.target.value);}});
+  return el('div',{},el('label',{class:'f'},lbl+': ',o),i);
+}
+function setStatusKeep(k){S.cur.status=k;const keep=S.cur;render();S.cur=keep;}
+async function onPhoto(f){
+  try{
+    const im=await loadImg(f),big=scaled(im,1024),work=scaled(im,640);
+    S.bmp={work,big};S.cur.photo=true;S.cur.at=new Date().toISOString();
+    const res=runDetect(work,S.set);S.cur.auto=res.count;S.cur.bunches=res.count;
+    if(res.count>0&&(S.cur.status==null||S.cur.status==='N'))S.cur.status='R';
+    S.bmp.res=res;S.msg='';
+    const keep=S.cur,kb=S.bmp;render();S.cur=keep;S.bmp=kb;showPreview();
+  }catch(e){S.msg='เปิดรูปไม่ได้ ลองถ่ายใหม่';render();}
+}
+function showPreview(){
+  const cv=$('#pv');if(!cv||!S.bmp)return;
+  cv.width=S.bmp.work.width;cv.height=S.bmp.work.height;cv.classList.remove('hide');
+  drawOverlay(cv,S.bmp.res||{blobs:[]},S.bmp.work);
+}
+function retune(){
+  if(!S.bmp)return;const res=runDetect(S.bmp.work,S.set);S.bmp.res=res;S.cur.auto=res.count;S.cur.bunches=res.count;
+  const bn=$('#bn');if(bn)bn.textContent=res.count;const al=$('#autolbl');if(al)al.textContent='ภาพนับได้ประมาณ '+res.count+' ทะลาย';showPreview();saveSet();
+}
+async function saveAndNext(last){
+  const c=S.cur;
+  if(!c.status){S.msg='เลือกสถานะต้นนี้ก่อนบันทึก';render();return;}
+  if(c.status==='C'&&!c.cut)c.cut=today();
+  if(!c.at)c.at=new Date().toISOString();
+  const o=Object.assign({},c,{rid:S.roundId,bunches:+c.bunches||0});
+  if(S.bmp&&S.bmp.big){const b=await toBlob(S.bmp.big,0.72);if(DB.mode==='idb')await DB.put('photos',okey(S.roundId,o.tag),b);o.photo=DB.mode==='idb';}
+  await saveObs(o);
+  S.msg='';S.cur=null;S.bmp=null;
+  const P=palms(),here=S.ti;let nxt=-1;
+  for(let i=here+1;i<P.length;i++)if(!getObs(P[i].tag)){nxt=i;break;}
+  if(nxt<0)nxt=nextUnchecked(0);
+  if(nxt<0||last&&nxt<0){go('summary');return;}
+  if(P[nxt].row!==P[here].row)S.msg='ขึ้นแถว '+P[nxt].row;
+  go('tree',{ti:nxt});
+}
+
+/* ----- summary ----- */
+function viewSummary(){
+  const wrap=el('div'),r=round();wrap.append(header('สรุปรอบ','home'));
+  if(!r){wrap.append(el('p',{},'ยังไม่มีรอบ'));return wrap;}
+  const P=palms(),cnt={R:0,C:0,N:0,X:0},bun={R:0,C:0,N:0,X:0};let done=0,tb=0;
+  P.forEach(p=>{const o=getObs(p.tag);if(o){done++;cnt[o.status]++;bun[o.status]+=o.bunches||0;tb+=o.bunches||0;}});
+  wrap.append(el('div',{class:'card'},el('h2',{},'รอบ '+fdate(r.start)+' · '+(PH[r.phase]||'')),
+    el('table',{},el('tr',{},el('th',{},'สถานะ'),el('th',{class:'n'},'ต้น'),el('th',{class:'n'},'ทะลาย')),
+      ...Object.keys(ST).map(k=>el('tr',{},el('td',{},el('span',{class:'tag',style:'background:'+ST[k].c},ST[k].s)),el('td',{class:'n'},cnt[k]),el('td',{class:'n'},bun[k]))),
+      el('tr',{},el('th',{},'ตรวจแล้ว'),el('th',{class:'n'},done+'/'+P.length),el('th',{class:'n'},tb)))));
+  // by row
+  const rowT=el('table',{},el('tr',{},el('th',{},'แถว'),el('th',{class:'n'},'ตรวจ'),el('th',{class:'n'},'สุกค้าง'),el('th',{class:'n'},'ตัดแล้ว'),el('th',{class:'n'},'ทะลาย')));
+  S.set.rows.forEach(([L,n])=>{let d=0,rr=0,cc=0,bb=0;for(let i=1;i<=n;i++){const o=getObs(L+pad(i));if(o){d++;if(o.status==='R')rr++;if(o.status==='C')cc++;bb+=o.bunches||0;}}rowT.append(el('tr',{},el('td',{},L),el('td',{class:'n'},d+'/'+n),el('td',{class:'n'},rr),el('td',{class:'n'},cc),el('td',{class:'n'},bb)));});
+  wrap.append(el('div',{class:'card'},el('h2',{},'แยกตามแถว'),rowT));
+  // reconcile with weigh slip
+  const wk=el('input',{type:'number',inputmode:'decimal',value:r.weighKg,placeholder:'กก. ตามใบชั่ง'}),av=el('input',{type:'number',inputmode:'decimal',value:r.avgKg||S.set.avgKg}),res=el('div',{class:'mu',style:'margin-top:8px'});
+  const calc=async()=>{r.weighKg=wk.value;r.avgKg=av.value;await saveRound(r);const w=+wk.value,a=+av.value;
+    if(w>0&&a>0){const exp=w/a,seen=bun.R+bun.C;res.textContent='ทะลายตามใบชั่ง ≈ '+exp.toFixed(0)+' · ทะลายสุกที่นับในแปลง (สุกค้าง+ตัดแล้ว) = '+seen+(r.phase==='before'?' · ถ้าตัดครบ ควรใกล้เคียงกัน (ต่ำมาก = สงสัยตัดน้อยหรือหาย)':'');}else res.textContent='';};
+  wk.onchange=calc;av.onchange=calc;calc();
+  wrap.append(el('div',{class:'card'},el('h2',{},'เทียบกับใบชั่ง'),el('label',{class:'f'},'น้ำหนักรวมตามใบชั่ง (กก.)'),wk,el('label',{class:'f'},'น้ำหนักเฉลี่ยต่อทะลาย (กก.)'),av,res));
+  // compare previous
+  const idx=S.rounds.findIndex(x=>x.id===r.id),prev=idx>0?S.rounds[idx-1]:null;
+  if(prev){
+    const list=[];P.forEach(p=>{const a=getObs(p.tag,prev.id),b=getObs(p.tag);if(a&&b&&a.status==='R'&&b.status==='R')list.push(p.tag);});
+    const lost=[];P.forEach(p=>{const a=getObs(p.tag,prev.id),b=getObs(p.tag);if(a&&b&&a.status==='R'&&(b.status==='N'))lost.push(p.tag);});
+    wrap.append(el('div',{class:'card'},el('h2',{},'เทียบรอบ '+fdate(prev.start)),
+      el('p',{},'สุกค้างซ้ำสองรอบ (ไม่ถูกตัด): ',el('b',{},list.length),' ต้น'),el('div',{class:'mu'},list.join(' ')||'-'),
+      el('p',{},'เคยสุกค้าง รอบนี้ไม่มีทะลาย (ตัดแล้วหรือหาย ต้องตรวจใบชั่ง): ',el('b',{},lost.length),' ต้น'),el('div',{class:'mu'},lost.join(' ')||'-')));
+  }
+  wrap.append(el('div',{class:'row2'},el('button',{class:'btn',onclick:()=>go('export')},'ส่งออก CSV'),el('button',{class:'btn sec',onclick:()=>go('rows')},'กลับไปแถว')));
+  return wrap;
+}
+
+/* ----- export ----- */
+function viewExport(){
+  const wrap=el('div');wrap.append(header('ส่งออก / สำรอง','home'));
+  const r=round(),info=el('div',{class:'mu',id:'xmsg'});
+  const act=async(name,text,type)=>{const ok=await share(name,text,type);if(!ok){download(name,text,type);info.textContent='ดาวน์โหลดไฟล์ '+name+' แล้ว';}};
+  wrap.append(el('div',{class:'card'},el('h2',{},'Excel / CSV'),
+    r?el('button',{class:'btn',onclick:()=>act('ปาล์ม_รอบ_'+r.start+'.csv',buildCsv([r.id]))},'ส่งออกรอบนี้ ('+fdate(r.start)+')'):null,
+    el('button',{class:'btn sec',onclick:()=>act('ปาล์ม_ทุกรอบ.csv',buildCsv(S.rounds.map(x=>x.id)))},'ส่งออกทุกรอบ'),
+    el('p',{class:'mu'},'เปิดด้วย Excel ได้เลย (ภาษาไทยอ่านได้) แนะนำส่งหลังเดินเสร็จทุกรอบ')));
+  wrap.append(el('div',{class:'card'},el('h2',{},'สำรอง / กู้ข้อมูล'),
+    el('button',{class:'btn sec',onclick:()=>act('ปาล์ม_สำรอง.json',JSON.stringify({v:1,set:S.set,rounds:S.rounds,obs:S.obs}),'application/json')},'บันทึกไฟล์สำรอง (ไม่รวมรูป)'),
+    el('label',{class:'btn sec',for:'imp',style:'display:flex;align-items:center;justify-content:center'},'กู้ข้อมูลจากไฟล์สำรอง'),
+    el('input',{type:'file',id:'imp',accept:'.json,application/json',class:'hide',onchange:async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!d.rounds||!d.obs)throw 0;S.set=Object.assign({},DEF_SET,d.set);await saveSet();for(const x of d.rounds){const i=S.rounds.findIndex(y=>y.id===x.id);if(i<0)S.rounds.push(x);else S.rounds[i]=x;await saveRound(x);}for(const k in d.obs){S.obs[k]=d.obs[k];await DB.put('obs',k,d.obs[k]);}S.rounds.sort((a,b)=>a.start<b.start?-1:1);if(!S.roundId&&S.rounds.length){S.roundId=S.rounds[S.rounds.length-1].id;await DB.put('kv','active',S.roundId);}info.textContent='กู้ข้อมูลแล้ว';render();}catch(err){info.textContent='ไฟล์สำรองไม่ถูกต้อง';}}})));
+  wrap.append(info);
+  return wrap;
+}
+
+/* ----- settings ----- */
+function viewSettings(){
+  const wrap=el('div');wrap.append(header('ตั้งค่า','home'));
+  const iv=el('input',{type:'number',value:S.set.interval,inputmode:'numeric',onchange:async e=>{S.set.interval=Math.max(1,+e.target.value||20);await saveSet();}});
+  wrap.append(el('div',{class:'card'},el('label',{class:'f'},'ตรวจทุกกี่วัน'),iv));
+  const box=el('div',{class:'card'},el('h2',{},'จำนวนต้นในแต่ละแถว'),el('p',{class:'mu'},'ปรับให้ตรงของจริงหลังเดินนับ แท็กที่บันทึกแล้วจะไม่หาย'));
+  S.set.rows.forEach((rw,i)=>{const n=el('input',{type:'number',value:rw[1],inputmode:'numeric',style:'width:90px',onchange:async e=>{rw[1]=Math.max(0,+e.target.value||0);await saveSet();}});
+    box.append(el('div',{style:'display:flex;align-items:center;gap:10px;margin:6px 0'},el('b',{style:'width:50px'},rw[0]),n));});
+  const nl=el('input',{type:'text',placeholder:'แถวใหม่ เช่น AF',style:'width:140px'}),nn=el('input',{type:'number',placeholder:'ต้น',style:'width:90px',inputmode:'numeric'});
+  box.append(el('div',{style:'display:flex;gap:8px;margin-top:10px'},nl,nn,el('button',{class:'btn sm',onclick:async()=>{const L=nl.value.trim().toUpperCase(),n=+nn.value;if(L&&n>0&&!S.set.rows.some(r=>r[0]===L)){S.set.rows.push([L,n]);await saveSet();render();}}},'เพิ่ม')));
+  wrap.append(box);
+  wrap.append(el('div',{class:'card'},el('h2',{},'ล้างข้อมูลทั้งหมด'),el('button',{class:'btn warn',onclick:async()=>{if(!S.confirmClear){S.confirmClear=true;render();return;}for(const s of ['rounds','obs','photos','kv'])await DB.clear(s);S.rounds=[];S.obs={};S.roundId=null;S.set=Object.assign({},DEF_SET);S.confirmClear=false;go('home');}},S.confirmClear?'กดอีกครั้งเพื่อยืนยันลบ (ย้อนไม่ได้)':'ล้างข้อมูล')));
+  wrap.append(el('p',{class:'mu'},'ที่เก็บข้อมูล: '+({idb:'ในเครื่อง (รวมรูป)',ls:'ในเครื่อง (ไม่รวมรูป)',mem:'ชั่วคราว'}[DB.mode])));
+  return wrap;
+}
+
+function render(){
+  const root=$('#app');root.replaceChildren(({home:viewHome,rows:viewRows,tree:viewTree,summary:viewSummary,export:viewExport,settings:viewSettings}[S.view]||viewHome)());
+}
+window.__app={S,detectCore,buildCsv,go,render};
+loadAll().then(render).catch(e=>{document.body.textContent='เริ่มแอปไม่ได้: '+e;});
+if('serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}}
+</script>
+</body>
+</html>
